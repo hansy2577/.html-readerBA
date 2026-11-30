@@ -15,6 +15,7 @@ function readFolder() {
   folderInput.click();
 }
 
+
 importButton.addEventListener("click", readFolder);
 
 async function loadSelectedFolder(files) {
