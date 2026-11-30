@@ -1,5 +1,5 @@
 /* v3 */
- 
+
 * {
   box-sizing: border-box;
 }
@@ -56,28 +56,19 @@ button:disabled {
   display: block;
   width: 100%;
   min-height: 75vh;
-  border: 1px solid #bbb;
+  border: 12px solid #000;
   background: #000;
 }
 
 body.preview-mode {
-  width: 100%;
-  height: 100%;
-  min-height: 100%;
   margin: 0;
-  padding: 0;
-  overflow: hidden;
-  background: #000;
+  padding: 1rem;
+  background: #fff;
 }
 
-body.preview-mode main,
-body.preview-mode #output {
-  width: 100%;
-  height: 100%;
+body.preview-mode main {
   max-width: none;
   margin: 0;
-  padding: 0;
-  background: #000;
 }
 
 body.preview-mode h1,
@@ -86,20 +77,21 @@ body.preview-mode #status {
   display: none;
 }
 
-body.preview-mode #output iframe {
-  position: fixed;
-  inset: 0;
-  display: block;
-  z-index: 9999;
-  width: 100vw !important;
-  height: 100vh !important;
-  height: 100dvh !important;
-  min-height: 100vh !important;
-  min-height: 100dvh !important;
+body.preview-mode #output {
+  width: 100%;
   margin: 0;
   padding: 0;
-  border: 0;
-  background: #000 !important;
+}
+
+body.preview-mode #output iframe {
+  position: static;
+  inset: auto;
+  width: 100%;
+  min-height: 75vh;
+  height: auto;
+  margin: 0;
+  border: 12px solid #000;
+  background: #000;
 }
 
 @media (max-width: 480px) {
