@@ -108,7 +108,7 @@ body.preview-mode #output {
   max-height: calc(100vh - 4rem);
   overflow: auto;
   resize: both;
-  border: 12px solid #000;
+  border: 2px solid #000;
   background: transparent;
 }
 
