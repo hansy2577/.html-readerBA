@@ -28,9 +28,15 @@ h1 {
   font-size: 1.5rem;
 }
 
-.actions {
+.actions,
+#preview-controls {
   display: flex;
   gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+#preview-controls {
+  display: none;
 }
 
 button {
@@ -78,6 +84,12 @@ body.preview-mode #status {
   display: none;
 }
 
+body.preview-mode #preview-controls {
+  display: flex;
+  justify-content: center;
+  margin: 0 0 0.75rem;
+}
+
 body.preview-mode #output {
   display: flex;
   justify-content: center;
@@ -118,6 +130,6 @@ body.preview-mode #output {
 
   .preview-shell {
     max-width: calc(100vw - 2rem);
-    max-height: calc(100vh - 2rem);
+    max-height: calc(100vh - 4rem);
   }
 }

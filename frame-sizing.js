@@ -1,10 +1,67 @@
 (function () {
   const folderInput = document.querySelector("#folder-input");
   const output = document.querySelector("#output");
+  const reloadButton = document.querySelector("#reload-preview");
+  const scrollButton = document.querySelector("#toggle-preview-scroll");
 
   if (!folderInput || !output) return;
 
   let importSequence = 0;
+  let scrollingEnabled = true;
+
+  function currentFrame() {
+    return output.querySelector("iframe");
+  }
+
+  function setScrolling(frame, enabled) {
+    if (!frame) return;
+
+    frame.setAttribute("scrolling", enabled ? "yes" : "no");
+
+    try {
+      const doc = frame.contentDocument;
+      if (!doc) return;
+
+      for (const element of [doc.documentElement, doc.body]) {
+        if (!element) continue;
+        element.style.overflow = enabled ? "" : "hidden";
+        element.style.overscrollBehavior = enabled ? "" : "none";
+      }
+    } catch {
+      // The iframe may be navigating; its load handler will retry.
+    }
+  }
+
+  function updateScrollButton() {
+    if (!scrollButton) return;
+    scrollButton.textContent = scrollingEnabled
+      ? "Disable scrolling"
+      : "Enable scrolling";
+    scrollButton.setAttribute("aria-pressed", String(!scrollingEnabled));
+  }
+
+  if (reloadButton) {
+    reloadButton.addEventListener("click", () => {
+      const frame = currentFrame();
+      if (!frame) return;
+
+      try {
+        // Reload only the currently displayed iframe document.
+        frame.contentWindow.location.reload();
+      } catch {
+        // Re-setting srcdoc is a fallback for browsers that block reload().
+        frame.srcdoc = frame.getAttribute("srcdoc") || frame.srcdoc;
+      }
+    });
+  }
+
+  if (scrollButton) {
+    scrollButton.addEventListener("click", () => {
+      scrollingEnabled = !scrollingEnabled;
+      updateScrollButton();
+      setScrolling(currentFrame(), scrollingEnabled);
+    });
+  }
 
   folderInput.addEventListener("change", async () => {
     const sequence = ++importSequence;
@@ -71,6 +128,7 @@
         } catch {
           // The frame may not be ready yet.
         }
+        setScrolling(frame, scrollingEnabled);
       };
 
       if (!frame.dataset.mockFrameCleanup) {
@@ -100,4 +158,6 @@
       ? `${dimension}px`
       : dimension;
   }
+
+  updateScrollButton();
 })();
