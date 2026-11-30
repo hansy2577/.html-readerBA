@@ -1,5 +1,4 @@
 (function () {
-  
   const folderInput = document.querySelector("#folder-input");
   const output = document.querySelector("#output");
   const reloadButton = document.querySelector("#reload-preview");
