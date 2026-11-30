@@ -57,10 +57,12 @@ async function loadSelectedFolder(files) {
 
     previewFrame = document.createElement("iframe");
     previewFrame.title = `Preview of ${previewEntry.webkitRelativePath}`;
-previewFrame.style.setProperty("width", "100vw", "important");
-previewFrame.style.setProperty("height", "100dvh", "important");
+previewFrame.style.setProperty("width", `${window.innerWidth}px`, "important");
+previewFrame.style.setProperty("height", `${window.innerHeight}px`, "important");
 previewFrame.style.position = "fixed";
 previewFrame.style.inset = "0";
+previewFrame.style.margin = "0";
+previewFrame.style.padding = "0";
 previewFrame.style.border = "0";
 previewFrame.style.zIndex = "9999";
     previewFrame.srcdoc = html;
@@ -76,6 +78,13 @@ previewFrame.style.zIndex = "9999";
     status.textContent = `Could not prepare preview: ${error.message}`;
   }
 }
+
+window.addEventListener("resize", () => {
+  if (!previewFrame) return;
+
+  previewFrame.style.setProperty("width", `${window.innerWidth}px`, "important");
+  previewFrame.style.setProperty("height", `${window.innerHeight}px`, "important");
+});
 
 folderInput.addEventListener("change", async () => {
   await loadSelectedFolder(folderInput.files);
