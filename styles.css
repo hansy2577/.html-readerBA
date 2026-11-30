@@ -73,9 +73,11 @@ body.preview-mode #output iframe {
   position: fixed;
   inset: 0;
   z-index: 9999;
-  width: 100vw;
-  height: 100vh;
-  min-height: 100vh;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  min-height: 100vh !important;
+  min-height: 100dvh !important;
   border: 0;
 }
 
