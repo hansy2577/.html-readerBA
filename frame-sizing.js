@@ -1,70 +1,103 @@
-const folderInput = document.querySelector("#folder-input");
-const output = document.querySelector("#output");
+(function () {
+  const folderInput = document.querySelector("#folder-input");
+  const output = document.querySelector("#output");
 
-let importSequence = 0;
+  if (!folderInput || !output) return;
 
-folderInput.addEventListener("change", async () => {
-  const sequence = ++importSequence;
-  const files = Array.from(folderInput.files || []);
-  const entry = files.find((file) =>
-    /(^|\/)index\.html?$/i.test(file.webkitRelativePath)
-  );
+  let importSequence = 0;
 
-  if (!entry) return;
-
-  let width = "300px";
-  let height = "150px";
-
-  try {
-    const parsed = new DOMParser().parseFromString(
-      await entry.text(),
-      "text/html"
+  folderInput.addEventListener("change", async () => {
+    const sequence = ++importSequence;
+    const files = Array.from(folderInput.files || []);
+    const entry = files.find((file) =>
+      /(^|\/)index\.html?$/i.test(file.webkitRelativePath)
     );
-    const sourceFrame = parsed.querySelector("iframe[src]");
+    if (!entry) return;
 
-    if (!sourceFrame) return;
+    let width = "800px";
+    let height = "600px";
 
-    width = getFrameDimension(
-      sourceFrame.style.width || sourceFrame.getAttribute("width"),
-      "300px"
-    );
-    height = getFrameDimension(
-      sourceFrame.style.height || sourceFrame.getAttribute("height"),
-      "150px"
-    );
-  } catch (error) {
-    console.warn("Could not read the imported iframe dimensions:", error);
-    return;
-  }
+    try {
+      const parsed = new DOMParser().parseFromString(
+        await entry.text(),
+        "text/html"
+      );
+      const sourceFrame = parsed.querySelector("iframe[src]");
+      if (sourceFrame) {
+        width = getFrameDimension(
+          sourceFrame.style.width || sourceFrame.getAttribute("width"),
+          width
+        );
+        height = getFrameDimension(
+          sourceFrame.style.height || sourceFrame.getAttribute("height"),
+          height
+        );
+      }
+    } catch (error) {
+      console.warn("Could not read the imported iframe dimensions:", error);
+    }
 
-  const applySize = () => {
-    if (sequence !== importSequence) return false;
+    const decorateFrame = (frame) => {
+      if (!frame || sequence !== importSequence) return false;
 
-    const previewFrame = output.querySelector("iframe");
-    if (!previewFrame) return false;
+      let shell = frame.closest(".preview-shell");
+      if (!shell) {
+        shell = document.createElement("div");
+        shell.className = "preview-shell";
+        frame.before(shell);
+        shell.append(frame);
+      }
 
-    previewFrame.style.setProperty("width", width, "important");
-    previewFrame.style.setProperty("height", height, "important");
-    previewFrame.style.setProperty("min-height", "0", "important");
-    previewFrame.style.setProperty("flex", "0 0 auto", "important");
-    return true;
-  };
+      shell.style.width = width;
+      shell.style.height = height;
+      frame.style.width = "100%";
+      frame.style.height = "100%";
+      frame.style.minHeight = "0";
+      frame.style.background = "transparent";
 
-  if (applySize()) return;
+      const cleanPreviewBackground = () => {
+        try {
+          const styles = frame.contentDocument?.querySelectorAll("style") || [];
+          for (const style of styles) {
+            const css = style.textContent || "";
+            if (
+              css.includes("min-width: 0 !important") &&
+              css.includes("background: #000 !important") &&
+              css.includes("overflow: hidden !important")
+            ) {
+              style.remove();
+            }
+          }
+        } catch {
+          // The frame may not be ready yet.
+        }
+      };
 
-  const observer = new MutationObserver(() => {
-    if (applySize()) observer.disconnect();
+      if (!frame.dataset.mockFrameCleanup) {
+        frame.dataset.mockFrameCleanup = "true";
+        frame.addEventListener("load", cleanPreviewBackground);
+      }
+      cleanPreviewBackground();
+
+      return true;
+    };
+
+    const applyToCurrentFrame = () =>
+      decorateFrame(output.querySelector("iframe"));
+
+    if (applyToCurrentFrame()) return;
+
+    const observer = new MutationObserver(() => {
+      if (applyToCurrentFrame()) observer.disconnect();
+    });
+    observer.observe(output, { childList: true, subtree: true });
   });
 
-  observer.observe(output, { childList: true, subtree: true });
-});
-
-function getFrameDimension(value, fallback) {
-  const dimension = String(value || "").trim();
-  if (!dimension) return fallback;
-
-  // HTML width/height attributes are pixel values when unitless.
-  return /^\d+(?:\.\d+)?$/.test(dimension)
-    ? `${dimension}px`
-    : dimension;
-}
+  function getFrameDimension(value, fallback) {
+    const dimension = String(value || "").trim();
+    if (!dimension) return fallback;
+    return /^\d+(?:\.\d+)?$/.test(dimension)
+      ? `${dimension}px`
+      : dimension;
+  }
+})();
