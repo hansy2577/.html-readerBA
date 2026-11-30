@@ -57,13 +57,12 @@ async function loadSelectedFolder(files) {
 
     previewFrame = document.createElement("iframe");
     previewFrame.title = `Preview of ${previewEntry.webkitRelativePath}`;
-    if (originalFrameSize?.width) {
-     previewFrame.style.width = originalFrameSize.width;
-    }
-    if (originalFrameSize?.height) {
-    previewFrame.style.height = originalFrameSize.height;
-    }
-     previewFrame.srcdoc = html;
+previewFrame.style.setProperty("width", "100vw", "important");
+previewFrame.style.setProperty("height", "100dvh", "important");
+previewFrame.style.position = "fixed";
+previewFrame.style.inset = "0";
+previewFrame.style.border = "0";
+previewFrame.style.zIndex = "9999";
     previewFrame.srcdoc = html;
     previewFrame.setAttribute(
       "sandbox",
