@@ -6,7 +6,6 @@
   <script>
     eruda.init();
   </script>
-  
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>HTML-exe !</title>
   <link rel="stylesheet" href="styles3.css">
@@ -22,6 +21,9 @@
     <div id="preview-controls" aria-label="Preview controls">
       <button id="reload-preview" type="button">Reload preview</button>
       <button id="toggle-preview-scroll" type="button" aria-pressed="false">Disable scrolling</button>
+      <label class="background-control" for="preview-background">Preview background
+        <input id="preview-background" type="color" value="#ffffff">
+      </label>
     </div>
     <p id="status" role="status" aria-live="polite">Import a folder to get started.</p>
     <section id="output" aria-label="Loaded files"></section>

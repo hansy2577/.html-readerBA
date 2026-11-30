@@ -3,6 +3,8 @@
   const output = document.querySelector("#output");
   const reloadButton = document.querySelector("#reload-preview");
   const scrollButton = document.querySelector("#toggle-preview-scroll");
+  const backgroundInput = document.querySelector("#preview-background");
+  const BACKGROUND_KEY = "html-reader-preview-background";
 
   if (!folderInput || !output) return;
 
@@ -13,15 +15,36 @@
     return output.querySelector("iframe");
   }
 
+  function readBackground() {
+    try {
+      return localStorage.getItem(BACKGROUND_KEY) || "#ffffff";
+    } catch {
+      return "#ffffff";
+    }
+  }
+
+  function applyBackground(frame) {
+    if (!frame) return;
+    try {
+      const color = readBackground();
+      const doc = frame.contentDocument;
+      if (!doc) return;
+
+      for (const element of [doc.documentElement, doc.body]) {
+        if (element) element.style.setProperty("background-color", color, "important");
+      }
+    } catch {
+      // Retry when iframe content is available after its load event.
+    }
+  }
+
   function setScrolling(frame, enabled) {
     if (!frame) return;
-
     frame.setAttribute("scrolling", enabled ? "yes" : "no");
 
     try {
       const doc = frame.contentDocument;
       if (!doc) return;
-
       for (const element of [doc.documentElement, doc.body]) {
         if (!element) continue;
         element.style.overflow = enabled ? "" : "hidden";
@@ -45,12 +68,19 @@
       const frame = currentFrame();
       if (!frame) return;
 
+      // The preview runtime listens for this existing key sequence and
+      // asks main18.js to rebuild the current page from the selected folder.
       try {
-        // Reload only the currently displayed iframe document.
-        frame.contentWindow.location.reload();
-      } catch {
-        // Re-setting srcdoc is a fallback for browsers that block reload().
-        frame.srcdoc = frame.getAttribute("srcdoc") || frame.srcdoc;
+        const doc = frame.contentDocument;
+        if (!doc) return;
+        doc.dispatchEvent(new KeyboardEvent("keydown", {
+          key: "a", bubbles: true
+        }));
+        doc.dispatchEvent(new KeyboardEvent("keydown", {
+          key: "1", bubbles: true
+        }));
+      } catch (error) {
+        console.warn("Could not reload the preview page:", error);
       }
     });
   }
@@ -60,6 +90,19 @@
       scrollingEnabled = !scrollingEnabled;
       updateScrollButton();
       setScrolling(currentFrame(), scrollingEnabled);
+    });
+  }
+
+  if (backgroundInput) {
+    backgroundInput.value = readBackground();
+    backgroundInput.addEventListener("input", () => {
+      const color = backgroundInput.value;
+      try {
+        localStorage.setItem(BACKGROUND_KEY, color);
+      } catch {
+        // Color still applies for this session when storage is unavailable.
+      }
+      applyBackground(currentFrame());
     });
   }
 
@@ -112,7 +155,7 @@
       frame.style.minHeight = "0";
       frame.style.background = "transparent";
 
-      const cleanPreviewBackground = () => {
+      const refreshFrameSettings = () => {
         try {
           const styles = frame.contentDocument?.querySelectorAll("style") || [];
           for (const style of styles) {
@@ -128,21 +171,19 @@
         } catch {
           // The frame may not be ready yet.
         }
+        applyBackground(frame);
         setScrolling(frame, scrollingEnabled);
       };
 
-      if (!frame.dataset.mockFrameCleanup) {
-        frame.dataset.mockFrameCleanup = "true";
-        frame.addEventListener("load", cleanPreviewBackground);
+      if (!frame.dataset.mockFrameSettings) {
+        frame.dataset.mockFrameSettings = "true";
+        frame.addEventListener("load", refreshFrameSettings);
       }
-      cleanPreviewBackground();
-
+      refreshFrameSettings();
       return true;
     };
 
-    const applyToCurrentFrame = () =>
-      decorateFrame(output.querySelector("iframe"));
-
+    const applyToCurrentFrame = () => decorateFrame(output.querySelector("iframe"));
     if (applyToCurrentFrame()) return;
 
     const observer = new MutationObserver(() => {

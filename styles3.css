@@ -87,7 +87,28 @@ body.preview-mode #status {
 body.preview-mode #preview-controls {
   display: flex;
   justify-content: center;
+  align-items: center;
+  gap: 0.65rem;
   margin: 0 0 0.75rem;
+}
+
+.background-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.55rem;
+  border: 1px solid #777;
+  border-radius: 4px;
+  background: #f5f5f5;
+}
+
+.background-control input {
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
 }
 
 body.preview-mode #output {
