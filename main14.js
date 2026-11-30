@@ -7,6 +7,7 @@ let dataUrlByPath = new Map();
 let previewFrame = null;
 let currentPreviewPath = "";
 let currentSession = {};
+let originalFrameSize = null;
 
 const importButton = document.querySelector("#import-button");
 
@@ -55,6 +56,13 @@ async function loadSelectedFolder(files) {
 
     previewFrame = document.createElement("iframe");
     previewFrame.title = `Preview of ${previewEntry.webkitRelativePath}`;
+    if (originalFrameSize?.width) {
+     previewFrame.style.width = originalFrameSize.width;
+    }
+    if (originalFrameSize?.height) {
+    previewFrame.style.height = originalFrameSize.height;
+    }
+     previewFrame.srcdoc = html;
     previewFrame.srcdoc = html;
     previewFrame.setAttribute(
       "sandbox",
@@ -135,7 +143,18 @@ async function findInitialPreviewFile(entry) {
   );
 
   const wrapperFrame = parsed.querySelector("iframe[src]");
-  if (!wrapperFrame) return entry;
+  if (!wrapperFrame) {
+   originalFrameSize = null;
+  return entry;
+  }
+
+  const width = wrapperFrame.style.width || wrapperFrame.getAttribute("width");
+  const height = wrapperFrame.style.height || wrapperFrame.getAttribute("height");
+
+  originalFrameSize = {
+    width: wrapperFrame.style.width || (width ? `${width}px` : ""),
+    height: wrapperFrame.style.height || (height ? `${height}px` : "")
+  };
 
   const path = resolvePath(
     wrapperFrame.getAttribute("src"),
