@@ -54,8 +54,9 @@ button:disabled {
 
 #output iframe {
   display: block;
-  width: 100%;
-  min-height: 75vh;
+  width: 800px;
+  height: 600px;
+  min-height: 0;
   border: 12px solid #000;
   background: #000;
 }
@@ -78,17 +79,23 @@ body.preview-mode #status {
 }
 
 body.preview-mode #output {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
   width: 100%;
   margin: 0;
   padding: 0;
+  overflow: auto;
 }
 
+/* Fixed-size mock frame: it does not follow viewport or page-content resizing. */
 body.preview-mode #output iframe {
   position: static;
   inset: auto;
-  width: 100%;
-  min-height: 75vh;
-  height: auto;
+  flex: 0 0 800px;
+  width: 800px;
+  height: 600px;
+  min-height: 0;
   margin: 0;
   border: 12px solid #000;
   background: #000;
