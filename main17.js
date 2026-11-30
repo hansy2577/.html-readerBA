@@ -57,14 +57,6 @@ async function loadSelectedFolder(files) {
 
     previewFrame = document.createElement("iframe");
     previewFrame.title = `Preview of ${previewEntry.webkitRelativePath}`;
-previewFrame.style.setProperty("width", `${window.innerWidth}px`, "important");
-previewFrame.style.setProperty("height", `${window.innerHeight}px`, "important");
-previewFrame.style.position = "fixed";
-previewFrame.style.inset = "0";
-previewFrame.style.margin = "0";
-previewFrame.style.padding = "0";
-previewFrame.style.border = "0";
-previewFrame.style.zIndex = "9999";
     previewFrame.srcdoc = html;
     previewFrame.setAttribute(
       "sandbox",
@@ -78,13 +70,6 @@ previewFrame.style.zIndex = "9999";
     status.textContent = `Could not prepare preview: ${error.message}`;
   }
 }
-
-window.addEventListener("resize", () => {
-  if (!previewFrame) return;
-
-  previewFrame.style.setProperty("width", `${window.innerWidth}px`, "important");
-  previewFrame.style.setProperty("height", `${window.innerHeight}px`, "important");
-});
 
 folderInput.addEventListener("change", async () => {
   await loadSelectedFolder(folderInput.files);
@@ -153,8 +138,8 @@ async function findInitialPreviewFile(entry) {
 
   const wrapperFrame = parsed.querySelector("iframe[src]");
   if (!wrapperFrame) {
-   originalFrameSize = null;
-  return entry;
+    originalFrameSize = null;
+    return entry;
   }
 
   const width = wrapperFrame.style.width || wrapperFrame.getAttribute("width");
@@ -332,6 +317,21 @@ async function prepareHtml(
       }
     }
   }
+
+  const fullscreenStyle = parsed.createElement("style");
+  fullscreenStyle.textContent = `
+    html, body {
+      width: 100% !important;
+      height: 100% !important;
+      min-width: 0 !important;
+      min-height: 0 !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      background: #000 !important;
+      overflow: hidden !important;
+    }
+  `;
+  parsed.head.append(fullscreenStyle);
 
   const runtime = parsed.createElement("script");
   runtime.textContent =
