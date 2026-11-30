@@ -9,6 +9,7 @@ let currentPreviewPath = "";
 let currentSession = {};
 let originalFrameSize = null;
 
+
 const importButton = document.querySelector("#import-button");
 
 function readFolder() {
