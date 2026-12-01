@@ -17,7 +17,8 @@
 
   function readBackground() {
     try {
-      return localStorage.getItem(BACKGROUND_KEY) || "#ffffff";
+      const saved = localStorage.getItem(BACKGROUND_KEY);
+      return /^#[\da-f]{6}$/i.test(saved || "") ? saved : "#ffffff";
     } catch {
       return "#ffffff";
     }
@@ -25,13 +26,17 @@
 
   function applyBackground(frame) {
     if (!frame) return;
+
     try {
-      const color = readBackground();
       const doc = frame.contentDocument;
       if (!doc) return;
 
+      const color = readBackground();
       for (const element of [doc.documentElement, doc.body]) {
-        if (element) element.style.setProperty("background-color", color, "important");
+        if (element) {
+          element.style.setProperty("background", color, "important");
+          element.style.setProperty("background-color", color, "important");
+        }
       }
     } catch {
       // Retry when iframe content is available after its load event.
@@ -65,23 +70,15 @@
 
   if (reloadButton) {
     reloadButton.addEventListener("click", () => {
-      const frame = currentFrame();
-      if (!frame) return;
-
-      // The preview runtime listens for this existing key sequence and
-      // asks main18.js to rebuild the current page from the selected folder.
-      try {
-        const doc = frame.contentDocument;
-        if (!doc) return;
-        doc.dispatchEvent(new KeyboardEvent("keydown", {
-          key: "a", bubbles: true
-        }));
-        doc.dispatchEvent(new KeyboardEvent("keydown", {
-          key: "1", bubbles: true
-        }));
-      } catch (error) {
-        console.warn("Could not reload the preview page:", error);
+      if (!folderInput.files || folderInput.files.length === 0) {
+        folderInput.click();
+        return;
       }
+
+      // Re-run the app's folder-change handlers over the currently selected
+      // FileList. Browsers do not expose a way to refresh files on disk without
+      // the user selecting the folder again.
+      folderInput.dispatchEvent(new Event("change", { bubbles: true }));
     });
   }
 
@@ -96,11 +93,10 @@
   if (backgroundInput) {
     backgroundInput.value = readBackground();
     backgroundInput.addEventListener("input", () => {
-      const color = backgroundInput.value;
       try {
-        localStorage.setItem(BACKGROUND_KEY, color);
+        localStorage.setItem(BACKGROUND_KEY, backgroundInput.value);
       } catch {
-        // Color still applies for this session when storage is unavailable.
+        // Keep the selected color active for the current page if storage fails.
       }
       applyBackground(currentFrame());
     });
