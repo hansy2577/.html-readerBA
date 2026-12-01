@@ -39,7 +39,7 @@
         }
       }
     } catch {
-      // Retry when iframe content is available after its load event.
+      // Retry after the iframe has loaded.
     }
   }
 
@@ -56,7 +56,7 @@
         element.style.overscrollBehavior = enabled ? "" : "none";
       }
     } catch {
-      // The iframe may be navigating; its load handler will retry.
+      // Retry after navigation completes.
     }
   }
 
@@ -70,15 +70,10 @@
 
   if (reloadButton) {
     reloadButton.addEventListener("click", () => {
-      if (!folderInput.files || folderInput.files.length === 0) {
-        folderInput.click();
-        return;
-      }
-
-      // Re-run the app's folder-change handlers over the currently selected
-      // FileList. Browsers do not expose a way to refresh files on disk without
-      // the user selecting the folder again.
-      folderInput.dispatchEvent(new Event("change", { bubbles: true }));
+      // File objects from <input type=file> are snapshots. Reopen the picker,
+      // and reset its value first so choosing the same folder fires change again.
+      folderInput.value = "";
+      folderInput.click();
     });
   }
 
@@ -96,7 +91,7 @@
       try {
         localStorage.setItem(BACKGROUND_KEY, backgroundInput.value);
       } catch {
-        // Keep the selected color active for the current page if storage fails.
+        // Keep the selected color for the current page if storage is unavailable.
       }
       applyBackground(currentFrame());
     });
