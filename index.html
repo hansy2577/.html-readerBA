@@ -9,23 +9,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>HTML-exe !</title>
   <link rel="stylesheet" href="styles3.css">
+  <script src="folder-access.js" defer></script>
   <script src="main18.js" defer></script>
   <script src="frame-sizing.js" defer></script>
 </head>
 <body>
   <main>
     <div class="actions">
-      <button id="import-button" style="text-align: center;" type="button">Import folder</button>
+      <button id="import-button" type="button">Import folder</button>
       <input id="folder-input" type="file" webkitdirectory multiple hidden>
     </div>
     <div id="preview-controls" aria-label="Preview controls">
-      <button id="reload-preview" type="button">Reload from folder…</button>
+      <button id="reload-preview" type="button">Reload from folder</button>
       <button id="toggle-preview-scroll" type="button" aria-pressed="false">Disable scrolling</button>
       <label class="background-control" for="preview-background">Page background
         <input id="preview-background" type="color" value="#ffffff">
       </label>
     </div>
-    <p id="status" role="status" aria-live="polite">Import a folder to get started.</p>
+    <p id="status" role="status" aria-live="polite">Choose a folder to preview it.</p>
     <section id="output" aria-label="Loaded files"></section>
   </main>
 </body>

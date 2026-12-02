@@ -6,190 +6,131 @@
   const backgroundInput = document.querySelector("#preview-background");
   const BACKGROUND_KEY = "html-reader-preview-background";
 
-  if (!folderInput || !output) return;
+  if (!output) return;
 
-  let importSequence = 0;
   let scrollingEnabled = true;
+  let resizeObserver = null;
 
   function currentFrame() {
     return output.querySelector("iframe");
   }
 
-  function readBackground() {
+  function getBackground() {
     try {
-      const saved = localStorage.getItem(BACKGROUND_KEY);
-      return /^#[\da-f]{6}$/i.test(saved || "") ? saved : "#ffffff";
+      const color = localStorage.getItem(BACKGROUND_KEY) || "#ffffff";
+      return /^#[\da-f]{6}$/i.test(color) ? color : "#ffffff";
     } catch {
       return "#ffffff";
     }
   }
 
-  function applyBackground(frame) {
+  function applyFrameSettings(frame) {
     if (!frame) return;
+    frame.setAttribute("scrolling", scrollingEnabled ? "yes" : "no");
 
     try {
       const doc = frame.contentDocument;
       if (!doc) return;
 
-      const color = readBackground();
-      for (const element of [doc.documentElement, doc.body]) {
-        if (element) {
-          element.style.setProperty("background", color, "important");
-          element.style.setProperty("background-color", color, "important");
-        }
-      }
-    } catch {
-      // Retry after the iframe has loaded.
-    }
-  }
-
-  function setScrolling(frame, enabled) {
-    if (!frame) return;
-    frame.setAttribute("scrolling", enabled ? "yes" : "no");
-
-    try {
-      const doc = frame.contentDocument;
-      if (!doc) return;
+      const color = getBackground();
       for (const element of [doc.documentElement, doc.body]) {
         if (!element) continue;
-        element.style.overflow = enabled ? "" : "hidden";
-        element.style.overscrollBehavior = enabled ? "" : "none";
+        element.style.setProperty("background-color", color, "important");
+        element.style.overflow = scrollingEnabled ? "" : "hidden";
+        element.style.overscrollBehavior = scrollingEnabled ? "" : "none";
       }
     } catch {
-      // Retry after navigation completes.
+      // Same-origin srcdoc; wait for its load event before retrying.
     }
   }
 
-  function updateScrollButton() {
-    if (!scrollButton) return;
-    scrollButton.textContent = scrollingEnabled
-      ? "Disable scrolling"
-      : "Enable scrolling";
-    scrollButton.setAttribute("aria-pressed", String(!scrollingEnabled));
+  function prepareFrame(frame) {
+    if (!frame) return;
+
+    let shell = frame.closest(".preview-shell");
+    if (!shell) {
+      shell = document.createElement("div");
+      shell.className = "preview-shell";
+      shell.style.width = "800px";
+      shell.style.height = "600px";
+      frame.before(shell);
+      shell.append(frame);
+    }
+
+    frame.style.width = "100%";
+    frame.style.height = "100%";
+    frame.style.minHeight = "0";
+
+    if (!frame.dataset.previewSettingsBound) {
+      frame.dataset.previewSettingsBound = "true";
+      frame.addEventListener("load", () => applyFrameSettings(frame));
+    }
+    applyFrameSettings(frame);
   }
+
+  const previewObserver = new MutationObserver(() => {
+    const frame = currentFrame();
+    if (frame) prepareFrame(frame);
+  });
+  previewObserver.observe(output, { childList: true, subtree: true });
 
   if (reloadButton) {
     reloadButton.addEventListener("click", () => {
-      // File objects from <input type=file> are snapshots. Reopen the picker,
-      // and reset its value first so choosing the same folder fires change again.
-      folderInput.value = "";
-      folderInput.click();
+      if (typeof window.reloadSelectedFolderFromDisk === "function") {
+        window.reloadSelectedFolderFromDisk();
+      } else if (folderInput) {
+        folderInput.value = "";
+        folderInput.click();
+      }
     });
   }
 
   if (scrollButton) {
     scrollButton.addEventListener("click", () => {
       scrollingEnabled = !scrollingEnabled;
-      updateScrollButton();
-      setScrolling(currentFrame(), scrollingEnabled);
+      scrollButton.textContent = scrollingEnabled
+        ? "Disable scrolling"
+        : "Enable scrolling";
+      scrollButton.setAttribute("aria-pressed", String(!scrollingEnabled));
+      applyFrameSettings(currentFrame());
     });
   }
 
   if (backgroundInput) {
-    backgroundInput.value = readBackground();
+    backgroundInput.value = getBackground();
     backgroundInput.addEventListener("input", () => {
       try {
         localStorage.setItem(BACKGROUND_KEY, backgroundInput.value);
       } catch {
-        // Keep the selected color for the current page if storage is unavailable.
+        // Still apply the color for this session if storage is unavailable.
       }
-      applyBackground(currentFrame());
+      applyFrameSettings(currentFrame());
     });
   }
 
-  folderInput.addEventListener("change", async () => {
-    const sequence = ++importSequence;
-    const files = Array.from(folderInput.files || []);
-    const entry = files.find((file) =>
-      /(^|\/)index\.html?$/i.test(file.webkitRelativePath)
-    );
-    if (!entry) return;
-
-    let width = "800px";
-    let height = "600px";
-
-    try {
-      const parsed = new DOMParser().parseFromString(
-        await entry.text(),
-        "text/html"
+  // With the legacy directory input, use its original iframe dimensions when
+  // available. The File System Access path defaults to a comfortable preview.
+  if (folderInput) {
+    folderInput.addEventListener("change", async () => {
+      const entry = Array.from(folderInput.files || []).find((file) =>
+        /(^|\/)index\.html?$/i.test(file.webkitRelativePath)
       );
-      const sourceFrame = parsed.querySelector("iframe[src]");
-      if (sourceFrame) {
-        width = getFrameDimension(
-          sourceFrame.style.width || sourceFrame.getAttribute("width"),
-          width
-        );
-        height = getFrameDimension(
-          sourceFrame.style.height || sourceFrame.getAttribute("height"),
-          height
-        );
+      if (!entry) return;
+
+      try {
+        const parsed = new DOMParser().parseFromString(await entry.text(), "text/html");
+        const source = parsed.querySelector("iframe[src]");
+        const frame = currentFrame();
+        const shell = frame?.closest(".preview-shell");
+        if (!source || !shell) return;
+
+        const width = source.style.width || source.getAttribute("width");
+        const height = source.style.height || source.getAttribute("height");
+        if (width) shell.style.width = /^\d+(?:\.\d+)?$/.test(width) ? `${width}px` : width;
+        if (height) shell.style.height = /^\d+(?:\.\d+)?$/.test(height) ? `${height}px` : height;
+      } catch (error) {
+        console.warn("Could not read the imported iframe dimensions:", error);
       }
-    } catch (error) {
-      console.warn("Could not read the imported iframe dimensions:", error);
-    }
-
-    const decorateFrame = (frame) => {
-      if (!frame || sequence !== importSequence) return false;
-
-      let shell = frame.closest(".preview-shell");
-      if (!shell) {
-        shell = document.createElement("div");
-        shell.className = "preview-shell";
-        frame.before(shell);
-        shell.append(frame);
-      }
-
-      shell.style.width = width;
-      shell.style.height = height;
-      frame.style.width = "100%";
-      frame.style.height = "100%";
-      frame.style.minHeight = "0";
-      frame.style.background = "transparent";
-
-      const refreshFrameSettings = () => {
-        try {
-          const styles = frame.contentDocument?.querySelectorAll("style") || [];
-          for (const style of styles) {
-            const css = style.textContent || "";
-            if (
-              css.includes("min-width: 0 !important") &&
-              css.includes("background: #000 !important") &&
-              css.includes("overflow: hidden !important")
-            ) {
-              style.remove();
-            }
-          }
-        } catch {
-          // The frame may not be ready yet.
-        }
-        applyBackground(frame);
-        setScrolling(frame, scrollingEnabled);
-      };
-
-      if (!frame.dataset.mockFrameSettings) {
-        frame.dataset.mockFrameSettings = "true";
-        frame.addEventListener("load", refreshFrameSettings);
-      }
-      refreshFrameSettings();
-      return true;
-    };
-
-    const applyToCurrentFrame = () => decorateFrame(output.querySelector("iframe"));
-    if (applyToCurrentFrame()) return;
-
-    const observer = new MutationObserver(() => {
-      if (applyToCurrentFrame()) observer.disconnect();
     });
-    observer.observe(output, { childList: true, subtree: true });
-  });
-
-  function getFrameDimension(value, fallback) {
-    const dimension = String(value || "").trim();
-    if (!dimension) return fallback;
-    return /^\d+(?:\.\d+)?$/.test(dimension)
-      ? `${dimension}px`
-      : dimension;
   }
-
-  updateScrollButton();
 })();
