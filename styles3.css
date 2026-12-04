@@ -1,4 +1,4 @@
-/* v5 - compact live-preview workspace */
+/* v6 - compact live-preview workspace */
 
 :root {
   color-scheme: light;
@@ -36,7 +36,8 @@ main {
 }
 
 button,
-select {
+select,
+input {
   font: inherit;
 }
 
@@ -156,7 +157,8 @@ body.preview-mode #preview-controls {
 .viewport-control select:focus-visible,
 .toolbar-button:focus-visible,
 .background-control:focus-within,
-.actions button:focus-visible {
+.actions button:focus-visible,
+.zoom-level-input:focus-visible {
   outline: 1px solid #007fd4;
   outline-offset: 1px;
 }
@@ -209,13 +211,36 @@ body.preview-mode #preview-controls {
   line-height: 1;
 }
 
-.zoom-level {
-  min-width: 48px;
-  min-height: 26px;
-  padding: 2px 4px;
+.zoom-level-input {
+  width: 58px;
+  height: 26px;
+  padding: 2px 3px;
+  border: 0;
+  border-radius: 2px;
   color: #cccccc;
+  background: transparent;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.zoom-level-input::-webkit-inner-spin-button,
+.zoom-level-input::-webkit-outer-spin-button {
+  margin: 0;
+  appearance: none;
+}
+
+.zoom-percent {
+  padding-right: 3px;
+  color: #9d9d9d;
+  font-size: 12px;
+}
+
+.zoom-reset {
+  min-width: auto;
+  min-height: 26px;
+  padding: 2px 5px;
+  font-size: 11px;
 }
 
 .scroll-toggle {

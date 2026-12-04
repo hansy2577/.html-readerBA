@@ -38,8 +38,11 @@
         <span id="viewport-dimensions" class="viewport-dimensions" aria-live="polite">Responsive</span>
         <div class="zoom-controls" role="group" aria-label="Preview zoom">
           <button id="zoom-out" class="toolbar-button zoom-button" type="button" title="Zoom out" aria-label="Zoom out">−</button>
-          <button id="zoom-reset" class="toolbar-button zoom-level" type="button" title="Reset zoom to 100%">100%</button>
+          <label class="visually-hidden" for="zoom-level">Custom preview zoom percentage</label>
+          <input id="zoom-level" class="zoom-level-input" type="number" step="any" value="100" inputmode="decimal" aria-label="Custom preview zoom percentage">
+          <span class="zoom-percent" aria-hidden="true">%</span>
           <button id="zoom-in" class="toolbar-button zoom-button" type="button" title="Zoom in" aria-label="Zoom in">+</button>
+          <button id="zoom-reset" class="toolbar-button zoom-reset" type="button" title="Reset zoom to 100%" aria-label="Reset zoom to 100%">Reset</button>
         </div>
         <button id="reload-preview" class="toolbar-button" type="button" title="Reload preview" aria-label="Reload preview">↻</button>
         <button id="toggle-preview-scroll" class="toolbar-button scroll-toggle" type="button" aria-pressed="false">Disable scrolling</button>

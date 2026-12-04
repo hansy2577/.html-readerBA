@@ -10,7 +10,7 @@
   const zoomOutButton = document.querySelector("#zoom-out");
   const zoomInButton = document.querySelector("#zoom-in");
   const zoomResetButton = document.querySelector("#zoom-reset");
-  const zoomLevelLabel = document.querySelector("#zoom-reset");
+  const zoomInput = document.querySelector("#zoom-level");
   const BACKGROUND_KEY = "html-reader-preview-background";
   const VIEWPORTS = {
     responsive: null,
@@ -18,9 +18,7 @@
     tablet: [768, 1024],
     mobile: [390, 844]
   };
-  const MIN_ZOOM = 25;
-  const MAX_ZOOM = 200;
-  const ZOOM_STEP = 25;
+  const ZOOM_FACTOR = 1.1;
 
   if (!output) return;
 
@@ -94,19 +92,31 @@
     }
   }
 
+  function displayZoom(value) {
+    return Number(value.toPrecision(6)).toString();
+  }
+
   function updateZoom() {
-    if (zoomLevelLabel) {
-      zoomLevelLabel.textContent = `${zoomLevel}%`;
-      zoomLevelLabel.setAttribute("aria-label", `Zoom ${zoomLevel} percent. Reset zoom`);
+    if (zoomInput && document.activeElement !== zoomInput) {
+      zoomInput.value = displayZoom(zoomLevel);
     }
-    if (zoomOutButton) zoomOutButton.disabled = zoomLevel <= MIN_ZOOM;
-    if (zoomInButton) zoomInButton.disabled = zoomLevel >= MAX_ZOOM;
     applyFrameSettings(currentFrame());
   }
 
-  function setZoom(nextZoom) {
-    zoomLevel = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, nextZoom));
+  function setZoom(value) {
+    const nextZoom = Number(value);
+    // Zoom must be a positive, finite percentage; there is no preset min/max.
+    if (!Number.isFinite(nextZoom) || nextZoom <= 0) return false;
+    zoomLevel = nextZoom;
     updateZoom();
+    return true;
+  }
+
+  function nudgeZoom(direction) {
+    const next = direction > 0
+      ? zoomLevel * ZOOM_FACTOR
+      : zoomLevel / ZOOM_FACTOR;
+    setZoom(next);
   }
 
   function prepareFrame(frame) {
@@ -153,13 +163,27 @@
     });
   }
 
-  if (sizeSelect) {
-    sizeSelect.addEventListener("change", applyViewport);
-  }
-
-  zoomOutButton?.addEventListener("click", () => setZoom(zoomLevel - ZOOM_STEP));
-  zoomInButton?.addEventListener("click", () => setZoom(zoomLevel + ZOOM_STEP));
+  sizeSelect?.addEventListener("change", applyViewport);
+  zoomOutButton?.addEventListener("click", () => nudgeZoom(-1));
+  zoomInButton?.addEventListener("click", () => nudgeZoom(1));
   zoomResetButton?.addEventListener("click", () => setZoom(100));
+
+  if (zoomInput) {
+    zoomInput.addEventListener("input", () => {
+      const value = Number(zoomInput.value);
+      if (zoomInput.value !== "" && Number.isFinite(value) && value > 0) {
+        setZoom(value);
+      }
+    });
+    zoomInput.addEventListener("change", () => {
+      if (!setZoom(zoomInput.value)) {
+        zoomInput.value = displayZoom(zoomLevel);
+      }
+    });
+    zoomInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") zoomInput.blur();
+    });
+  }
   updateZoom();
 
   if (scrollButton) {
