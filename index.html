@@ -19,12 +19,31 @@
       <button id="import-button" type="button">Import folder</button>
       <input id="folder-input" type="file" webkitdirectory multiple hidden>
     </div>
-    <div id="preview-controls" aria-label="Preview controls">
-      <button id="reload-preview" type="button">Reload from folder</button>
-      <button id="toggle-preview-scroll" type="button" aria-pressed="false">Disable scrolling</button>
-      <label class="background-control" for="preview-background">Page background
-        <input id="preview-background" type="color" value="#ffffff">
-      </label>
+    <div id="preview-controls" aria-label="Preview toolbar">
+      <div class="preview-brand" aria-label="Live preview">
+        <span class="preview-brand-mark" aria-hidden="true">◉</span>
+        <span>Live Preview</span>
+      </div>
+      <span id="preview-page" class="preview-page" aria-live="polite">No page loaded</span>
+      <div class="preview-toolbar-actions">
+        <label class="viewport-control" for="preview-size">
+          <span class="visually-hidden">Preview viewport size</span>
+          <select id="preview-size" aria-label="Preview viewport size">
+            <option value="responsive">Responsive</option>
+            <option value="desktop">Desktop — 1280 × 800</option>
+            <option value="tablet">Tablet — 768 × 1024</option>
+            <option value="mobile">Mobile — 390 × 844</option>
+          </select>
+        </label>
+        <span id="viewport-dimensions" class="viewport-dimensions" aria-live="polite">Responsive</span>
+        <button id="reload-preview" class="toolbar-button" type="button" title="Reload preview" aria-label="Reload preview">↻</button>
+        <button id="toggle-preview-scroll" class="toolbar-button scroll-toggle" type="button" aria-pressed="false">Disable scrolling</button>
+        <label class="background-control" for="preview-background" title="Preview background">
+          <span aria-hidden="true">◐</span>
+          <span class="visually-hidden">Page background</span>
+          <input id="preview-background" type="color" value="#ffffff" aria-label="Page background">
+        </label>
+      </div>
     </div>
     <p id="status" role="status" aria-live="polite">Choose a folder to preview it.</p>
     <section id="output" aria-label="Loaded files"></section>
