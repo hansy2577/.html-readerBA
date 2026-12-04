@@ -5,7 +5,6 @@
   <script src="https://cdn.jsdelivr.net/npm/eruda"></script>
   <script>
     eruda.init();
-    
   </script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>HTML-exe !</title>
@@ -37,6 +36,11 @@
           </select>
         </label>
         <span id="viewport-dimensions" class="viewport-dimensions" aria-live="polite">Responsive</span>
+        <div class="zoom-controls" role="group" aria-label="Preview zoom">
+          <button id="zoom-out" class="toolbar-button zoom-button" type="button" title="Zoom out" aria-label="Zoom out">−</button>
+          <button id="zoom-reset" class="toolbar-button zoom-level" type="button" title="Reset zoom to 100%">100%</button>
+          <button id="zoom-in" class="toolbar-button zoom-button" type="button" title="Zoom in" aria-label="Zoom in">+</button>
+        </div>
         <button id="reload-preview" class="toolbar-button" type="button" title="Reload preview" aria-label="Reload preview">↻</button>
         <button id="toggle-preview-scroll" class="toolbar-button scroll-toggle" type="button" aria-pressed="false">Disable scrolling</button>
         <label class="background-control" for="preview-background" title="Preview background">

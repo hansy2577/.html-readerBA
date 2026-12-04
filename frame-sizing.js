@@ -7,6 +7,10 @@
   const sizeSelect = document.querySelector("#preview-size");
   const dimensionsLabel = document.querySelector("#viewport-dimensions");
   const pageLabel = document.querySelector("#preview-page");
+  const zoomOutButton = document.querySelector("#zoom-out");
+  const zoomInButton = document.querySelector("#zoom-in");
+  const zoomResetButton = document.querySelector("#zoom-reset");
+  const zoomLevelLabel = document.querySelector("#zoom-reset");
   const BACKGROUND_KEY = "html-reader-preview-background";
   const VIEWPORTS = {
     responsive: null,
@@ -14,11 +18,15 @@
     tablet: [768, 1024],
     mobile: [390, 844]
   };
+  const MIN_ZOOM = 25;
+  const MAX_ZOOM = 200;
+  const ZOOM_STEP = 25;
 
   if (!output) return;
 
   let scrollingEnabled = true;
   let originalFrameSize = null;
+  let zoomLevel = 100;
 
   function currentFrame() {
     return output.querySelector("iframe");
@@ -52,6 +60,9 @@
         element.style.overflow = scrollingEnabled ? "" : "hidden";
         element.style.overscrollBehavior = scrollingEnabled ? "" : "none";
       }
+      if (doc.documentElement) {
+        doc.documentElement.style.setProperty("zoom", `${zoomLevel}%`, "important");
+      }
     } catch {
       // Same-origin srcdoc; wait for its load event before retrying.
     }
@@ -81,6 +92,21 @@
     if (dimensionsLabel) {
       dimensionsLabel.textContent = `${dimensions[0]} × ${dimensions[1]}`;
     }
+  }
+
+  function updateZoom() {
+    if (zoomLevelLabel) {
+      zoomLevelLabel.textContent = `${zoomLevel}%`;
+      zoomLevelLabel.setAttribute("aria-label", `Zoom ${zoomLevel} percent. Reset zoom`);
+    }
+    if (zoomOutButton) zoomOutButton.disabled = zoomLevel <= MIN_ZOOM;
+    if (zoomInButton) zoomInButton.disabled = zoomLevel >= MAX_ZOOM;
+    applyFrameSettings(currentFrame());
+  }
+
+  function setZoom(nextZoom) {
+    zoomLevel = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, nextZoom));
+    updateZoom();
   }
 
   function prepareFrame(frame) {
@@ -131,6 +157,11 @@
     sizeSelect.addEventListener("change", applyViewport);
   }
 
+  zoomOutButton?.addEventListener("click", () => setZoom(zoomLevel - ZOOM_STEP));
+  zoomInButton?.addEventListener("click", () => setZoom(zoomLevel + ZOOM_STEP));
+  zoomResetButton?.addEventListener("click", () => setZoom(100));
+  updateZoom();
+
   if (scrollButton) {
     scrollButton.addEventListener("click", () => {
       scrollingEnabled = !scrollingEnabled;
@@ -180,6 +211,5 @@
     });
   }
 
-  // Keep the reference available for the existing import flow and future controls.
   void originalFrameSize;
 })();
