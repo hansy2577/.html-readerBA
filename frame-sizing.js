@@ -4,15 +4,28 @@
   const reloadButton = document.querySelector("#reload-preview");
   const scrollButton = document.querySelector("#toggle-preview-scroll");
   const backgroundInput = document.querySelector("#preview-background");
+  const sizeSelect = document.querySelector("#preview-size");
+  const dimensionsLabel = document.querySelector("#viewport-dimensions");
+  const pageLabel = document.querySelector("#preview-page");
   const BACKGROUND_KEY = "html-reader-preview-background";
+  const VIEWPORTS = {
+    responsive: null,
+    desktop: [1280, 800],
+    tablet: [768, 1024],
+    mobile: [390, 844]
+  };
 
   if (!output) return;
 
   let scrollingEnabled = true;
-  let resizeObserver = null;
+  let originalFrameSize = null;
 
   function currentFrame() {
     return output.querySelector("iframe");
+  }
+
+  function currentShell() {
+    return currentFrame()?.closest(".preview-shell");
   }
 
   function getBackground() {
@@ -44,6 +57,32 @@
     }
   }
 
+  function updatePageLabel(frame) {
+    if (!pageLabel) return;
+    pageLabel.textContent = frame?.title || "No page loaded";
+  }
+
+  function applyViewport() {
+    const shell = currentShell();
+    if (!shell) return;
+
+    const preset = sizeSelect?.value || "responsive";
+    const dimensions = VIEWPORTS[preset];
+
+    if (!dimensions) {
+      shell.style.width = "min(100%, 1280px)";
+      shell.style.height = "min(100%, 800px)";
+      if (dimensionsLabel) dimensionsLabel.textContent = "Responsive";
+      return;
+    }
+
+    shell.style.width = `${dimensions[0]}px`;
+    shell.style.height = `${dimensions[1]}px`;
+    if (dimensionsLabel) {
+      dimensionsLabel.textContent = `${dimensions[0]} × ${dimensions[1]}`;
+    }
+  }
+
   function prepareFrame(frame) {
     if (!frame) return;
 
@@ -65,12 +104,15 @@
       frame.dataset.previewSettingsBound = "true";
       frame.addEventListener("load", () => applyFrameSettings(frame));
     }
+    applyViewport();
     applyFrameSettings(frame);
+    updatePageLabel(frame);
   }
 
   const previewObserver = new MutationObserver(() => {
     const frame = currentFrame();
     if (frame) prepareFrame(frame);
+    else updatePageLabel(null);
   });
   previewObserver.observe(output, { childList: true, subtree: true });
 
@@ -83,6 +125,10 @@
         folderInput.click();
       }
     });
+  }
+
+  if (sizeSelect) {
+    sizeSelect.addEventListener("change", applyViewport);
   }
 
   if (scrollButton) {
@@ -108,8 +154,7 @@
     });
   }
 
-  // With the legacy directory input, use its original iframe dimensions when
-  // available. The File System Access path defaults to a comfortable preview.
+  // Keep the imported wrapper's iframe dimensions as the initial custom viewport.
   if (folderInput) {
     folderInput.addEventListener("change", async () => {
       const entry = Array.from(folderInput.files || []).find((file) =>
@@ -128,9 +173,13 @@
         const height = source.style.height || source.getAttribute("height");
         if (width) shell.style.width = /^\d+(?:\.\d+)?$/.test(width) ? `${width}px` : width;
         if (height) shell.style.height = /^\d+(?:\.\d+)?$/.test(height) ? `${height}px` : height;
+        originalFrameSize = { width, height };
       } catch (error) {
         console.warn("Could not read the imported iframe dimensions:", error);
       }
     });
   }
+
+  // Keep the reference available for the existing import flow and future controls.
+  void originalFrameSize;
 })();
