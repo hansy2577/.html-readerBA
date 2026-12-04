@@ -1,4 +1,10 @@
-/* v3 */
+/* v4 - compact live-preview workspace */
+
+:root {
+  color-scheme: light;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-synthesis: none;
+}
 
 * {
   box-sizing: border-box;
@@ -23,35 +29,33 @@ main {
   margin: 0 auto;
 }
 
-h1 {
-  margin: 0 0 1rem;
-  font-size: 1.5rem;
-}
-
-.actions,
-#preview-controls {
+.actions {
   display: flex;
   gap: 0.5rem;
   flex-wrap: wrap;
 }
 
-#preview-controls {
-  display: none;
+button,
+select {
+  font: inherit;
 }
 
-button {
+.actions button {
   padding: 0.55rem 0.9rem;
   border: 1px solid #777;
   border-radius: 4px;
   color: inherit;
   background: #f5f5f5;
-  font: inherit;
   cursor: pointer;
 }
 
 button:disabled {
   cursor: not-allowed;
   opacity: 0.55;
+}
+
+#preview-controls {
+  display: none;
 }
 
 #status {
@@ -62,75 +66,191 @@ button:disabled {
   display: block;
   width: 100%;
   min-height: 75vh;
-  border: 3px solid #000;
+  border: 0;
   background: transparent;
 }
 
 body.preview-mode {
-  margin: 0;
-  padding: 1rem;
-  overflow: auto;
-  background: #fff;
+  width: 100%;
+  height: 100vh;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  color: #d4d4d4;
+  background: #1e1e1e;
 }
 
 body.preview-mode main {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
   max-width: none;
   margin: 0;
 }
 
-body.preview-mode h1,
 body.preview-mode .actions,
 body.preview-mode #status {
   display: none;
 }
 
 body.preview-mode #preview-controls {
+  z-index: 1;
   display: flex;
-  justify-content: center;
+  flex: 0 0 48px;
   align-items: center;
-  gap: 0.65rem;
-  margin: 0 0 0.75rem;
+  gap: 1rem;
+  min-width: 0;
+  padding: 0 12px;
+  border-bottom: 1px solid #343434;
+  background: #252526;
+  color: #cccccc;
+  font-size: 13px;
+}
+
+.preview-brand {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  color: #e7e7e7;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.preview-brand-mark {
+  color: #4fc1ff;
+  font-size: 17px;
+}
+
+.preview-page {
+  min-width: 0;
+  overflow: hidden;
+  color: #9d9d9d;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.preview-toolbar-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.viewport-control select {
+  max-width: 210px;
+  padding: 5px 25px 5px 8px;
+  border: 1px solid #454545;
+  border-radius: 4px;
+  color: #cccccc;
+  background: #333333;
+  cursor: pointer;
+}
+
+.viewport-control select:focus-visible,
+.toolbar-button:focus-visible,
+.background-control:focus-within {
+  outline: 1px solid #007fd4;
+  outline-offset: 1px;
+}
+
+.viewport-dimensions {
+  min-width: 78px;
+  color: #858585;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.toolbar-button {
+  min-width: 30px;
+  min-height: 30px;
+  padding: 3px 8px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  color: #cccccc;
+  background: transparent;
+  cursor: pointer;
+}
+
+.toolbar-button:hover,
+.toolbar-button[aria-pressed="true"] {
+  border-color: #454545;
+  background: #333333;
+}
+
+#reload-preview {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.scroll-toggle {
+  border-color: #454545;
+  white-space: nowrap;
 }
 
 .background-control {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.35rem 0.55rem;
-  border: 1px solid #777;
+  gap: 6px;
+  padding: 3px 6px;
+  border: 1px solid #454545;
   border-radius: 4px;
-  background: #f5f5f5;
+  color: #cccccc;
+  background: #333333;
+  cursor: pointer;
 }
 
 .background-control input {
-  width: 2rem;
-  height: 2rem;
+  width: 20px;
+  height: 20px;
   padding: 0;
   border: 0;
   background: transparent;
   cursor: pointer;
 }
 
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
 body.preview-mode #output {
   display: flex;
-  justify-content: center;
+  flex: 1 1 auto;
   align-items: flex-start;
+  justify-content: center;
   width: 100%;
+  min-height: 0;
   margin: 0;
-  padding: 0;
+  padding: 20px;
   overflow: auto;
+  background-color: #1e1e1e;
+  background-image: radial-gradient(#383838 0.7px, transparent 0.7px);
+  background-size: 16px 16px;
 }
 
 .preview-shell {
-  box-sizing: content-box;
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  width: 800px;
+  height: 600px;
   min-width: 200px;
   min-height: 120px;
-  max-width: calc(100vw - 4rem);
-  max-height: calc(100vh - 4rem);
-  overflow: auto;
+  overflow: hidden;
   resize: both;
-  border: 2px solid #000;
-  background: transparent;
+  border: 1px solid #454545;
+  border-radius: 3px;
+  background: #fff;
+  box-shadow: 0 5px 22px rgb(0 0 0 / 35%);
 }
 
 .preview-shell iframe {
@@ -144,13 +264,43 @@ body.preview-mode #output {
   background: transparent;
 }
 
-@media (max-width: 480px) {
-  body {
-    padding: 1rem;
+@media (max-width: 700px) {
+  body.preview-mode #preview-controls {
+    gap: 8px;
+    padding: 0 8px;
   }
 
-  .preview-shell {
-    max-width: calc(100vw - 2rem);
-    max-height: calc(100vh - 4rem);
+  .preview-brand {
+    gap: 4px;
+  }
+
+  .preview-brand > span:last-child,
+  .preview-page,
+  .viewport-dimensions {
+    display: none;
+  }
+
+  .preview-toolbar-actions {
+    gap: 5px;
+  }
+
+  .viewport-control select {
+    max-width: 135px;
+  }
+
+  .scroll-toggle {
+    font-size: 12px;
+  }
+
+  body.preview-mode #output {
+    padding: 12px;
+  }
+}
+
+@media (max-width: 380px) {
+  .scroll-toggle {
+    max-width: 82px;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }
