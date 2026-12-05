@@ -1,6 +1,7 @@
 const folderInput = document.querySelector("#folder-input");
 const status = document.querySelector("#status");
 const output = document.querySelector("#output");
+const importButton = document.querySelector("#import-button");
 
 let selectedFiles = [];
 let fileByPath = new Map();
@@ -9,8 +10,6 @@ let previewFrame = null;
 let currentPreviewPath = "";
 let currentSession = {};
 let originalFrameSize = null;
-
-const importButton = document.querySelector("#import-button");
 
 function readFolder() {
   folderInput.click();
@@ -25,33 +24,40 @@ function clearObjectUrls() {
 
 function getObjectUrl(path) {
   const normalized = normalizePath(path);
-  if (!normalized || !fileByPath.has(normalized)) return null;
-  if (objectUrlByPath.has(normalized)) return objectUrlByPath.get(normalized);
-
-  const url = URL.createObjectURL(fileByPath.get(normalized));
-  objectUrlByPath.set(normalized, url);
-  return url;
+  const file = fileByPath.get(normalized);
+  if (!file) return null;
+  if (!objectUrlByPath.has(normalized)) {
+    objectUrlByPath.set(normalized, URL.createObjectURL(file));
+  }
+  return objectUrlByPath.get(normalized);
 }
 
-// srcdoc pages inherit the reader's URL, so give their fetch/XHR runtime a
-// resolver that maps project-relative paths to lazily-created File object URLs.
+// srcdoc inherits the reader's URL. This resolver maps local project paths to
+// lazily-created blob URLs without reading every project file into memory.
 window.__localPreviewResolveUrl = (pagePath, value) => {
   const raw = String(value || "").trim();
-  if (!raw || isExternalUrl(raw) || raw.startsWith("#")) return null;
+  if (!raw || raw.startsWith("#")) return null;
 
-  const path = resolvePath(raw, directoryOf(pagePath), rootOf(pagePath));
-  const assetUrl = getObjectUrl(path);
-  if (!assetUrl) return null;
-
+  let path;
+  let requestedUrl;
   try {
-    const requestedUrl = new URL(raw, `https://preview.invalid/${pagePath}`);
-    const result = new URL(assetUrl);
-    result.search = requestedUrl.search;
-    result.hash = requestedUrl.hash;
-    return result.href;
+    requestedUrl = new URL(raw, `https://preview.invalid/${pagePath}`);
+    if (requestedUrl.origin !== "https://preview.invalid") return null;
+    path = resolvePath(
+      requestedUrl.pathname,
+      directoryOf(pagePath),
+      rootOf(pagePath)
+    );
   } catch {
-    return assetUrl;
+    return null;
   }
+
+  const objectUrl = getObjectUrl(path);
+  if (!objectUrl) return null;
+  const result = new URL(objectUrl);
+  result.search = requestedUrl.search;
+  result.hash = requestedUrl.hash;
+  return result.href;
 };
 
 async function loadSelectedFolder(files) {
@@ -150,7 +156,6 @@ async function findInitialPreviewFile(entry) {
     width: wrapperFrame.style.width || (width ? `${width}px` : ""),
     height: wrapperFrame.style.height || (height ? `${height}px` : "")
   };
-
   const path = resolvePath(
     wrapperFrame.getAttribute("src"),
     directoryOf(normalizePath(entry.webkitRelativePath)),
@@ -165,6 +170,29 @@ async function prepareHtml(html, pagePath, session = {}, depth = 0) {
   const pageDirectory = directoryOf(pagePath);
   const folderRoot = rootOf(pagePath);
   parsed.querySelectorAll("base").forEach((base) => base.remove());
+
+  // Inline local stylesheets so relative url(...) references (images, fonts,
+  // audio/video posters, etc.) resolve from the stylesheet's own directory.
+  for (const link of Array.from(parsed.querySelectorAll('link[rel~="stylesheet"][href]'))) {
+    const href = link.getAttribute("href");
+    if (isExternalUrl(href)) continue;
+    const cssPath = resolvePath(href, pageDirectory, folderRoot);
+    const cssFile = findFile(cssPath);
+    if (!cssFile) continue;
+
+    const style = parsed.createElement("style");
+    for (const attribute of Array.from(link.attributes)) {
+      if (attribute.name !== "href" && attribute.name !== "rel") {
+        style.setAttribute(attribute.name, attribute.value);
+      }
+    }
+    style.textContent = rewriteCss(
+      await cssFile.text(),
+      directoryOf(cssPath),
+      folderRoot
+    );
+    link.replaceWith(style);
+  }
 
   for (const script of Array.from(parsed.querySelectorAll("script[src]"))) {
     const src = script.getAttribute("src");
@@ -222,7 +250,6 @@ async function prepareHtml(html, pagePath, session = {}, depth = 0) {
         element.setAttribute(attribute, resolveAssetUrl(value, pageDirectory, folderRoot));
       }
     }
-
     if (element.hasAttribute("srcset")) {
       element.setAttribute("srcset", rewriteSrcset(element.getAttribute("srcset"), pageDirectory, folderRoot));
     }
@@ -241,6 +268,11 @@ async function prepareHtml(html, pagePath, session = {}, depth = 0) {
       }
     }
   }
+
+  // Let runtime fetch/XHR requests resolve relative to the previewed HTML page.
+  const base = parsed.createElement("base");
+  base.href = `https://preview.invalid/${normalizePath(pagePath)}`;
+  parsed.head.prepend(base);
 
   const fullscreenStyle = parsed.createElement("style");
   fullscreenStyle.textContent = `html, body { width:100% !important; height:100% !important; min-width:0 !important; min-height:0 !important; margin:0 !important; padding:0 !important; background:#000 !important; overflow:hidden !important; }`;
@@ -268,22 +300,22 @@ function installPreviewRuntime(files, pagePath, initialSession) {
       clear() { for (const key of Object.keys(values)) delete values[key]; }
     };
   }
-
   window.__localStorage = makeStorage(storageState.local);
   window.__localSessionStorage = makeStorage(storageState.session);
 
   function resolveLocalUrl(value) {
     const raw = String(value || "").trim();
-    if (!raw || /^(?:[a-z][a-z\d+.-]*:|\/\/|#)/i.test(raw)) return null;
+    if (!raw || raw.startsWith("#")) return null;
     try {
-      return parent.__localPreviewResolveUrl(pagePath, raw) || null;
+      const url = new URL(raw, `https://preview.invalid/${pagePath}`);
+      if (url.origin !== "https://preview.invalid") return null;
+      return parent.__localPreviewResolveUrl(pagePath, url.href);
     } catch {
       return null;
     }
   }
 
-  // Native fetch/XHR can read the selected files through their object URLs.
-  // Resolve only files in the imported directory; leave external URLs untouched.
+  // Route project-local fetch and XHR requests to the matching selected File.
   if (typeof window.fetch === "function") {
     const nativeFetch = window.fetch.bind(window);
     window.fetch = function (input, init) {
@@ -291,26 +323,49 @@ function installPreviewRuntime(files, pagePath, initialSession) {
       const localUrl = resolveLocalUrl(requestUrl);
       if (!localUrl) return nativeFetch(input, init);
       if (input instanceof Request) {
-        try {
-          return nativeFetch(new Request(localUrl, input), init);
-        } catch {
-          return nativeFetch(localUrl, init);
-        }
+        try { return nativeFetch(new Request(localUrl, input), init); }
+        catch { return nativeFetch(localUrl, init); }
       }
       return nativeFetch(localUrl, init);
     };
   }
-
   const nativeXhrOpen = XMLHttpRequest.prototype.open;
   XMLHttpRequest.prototype.open = function (method, url, ...args) {
-    const localUrl = resolveLocalUrl(url);
-    return nativeXhrOpen.call(this, method, localUrl || url, ...args);
+    return nativeXhrOpen.call(this, method, resolveLocalUrl(url) || url, ...args);
   };
+
+  // Also resolve URLs assigned at runtime, e.g. new Audio("sounds/click.mp3").
+  for (const prototype of [
+    window.HTMLImageElement?.prototype,
+    window.HTMLMediaElement?.prototype,
+    window.HTMLSourceElement?.prototype,
+    window.HTMLScriptElement?.prototype
+  ].filter(Boolean)) {
+    const descriptor = Object.getOwnPropertyDescriptor(prototype, "src");
+    if (!descriptor?.get || !descriptor?.set) continue;
+    Object.defineProperty(prototype, "src", {
+      configurable: true,
+      enumerable: descriptor.enumerable,
+      get: descriptor.get,
+      set(value) {
+        descriptor.set.call(this, resolveLocalUrl(value) || value);
+      }
+    });
+  }
+
+  const NativeAudio = window.Audio;
+  window.Audio = function Audio(src) {
+    const audio = new NativeAudio();
+    if (src != null && src !== "") audio.src = src;
+    return audio;
+  };
+  window.Audio.prototype = NativeAudio.prototype;
 
   function describe(value) {
     if (value instanceof Error) return value.stack || `${value.name}: ${value.message}`;
     if (typeof value === "string") return value;
-    try { return JSON.stringify(value) ?? String(value); } catch { return String(value); }
+    try { return JSON.stringify(value) ?? String(value); }
+    catch { return String(value); }
   }
   function sendConsole(level, values) {
     parent.postMessage({ type: "local-preview:console", level, text: values.map(describe).join(" ") }, "*");
@@ -337,7 +392,7 @@ function installPreviewRuntime(files, pagePath, initialSession) {
   }
   function localPath(value) {
     const raw = String(value || "").trim();
-    if (!raw || /^(?:[a-z][a-z\d+.-]*:|\/\/|#)/i.test(raw)) return null;
+    if (!raw || raw.startsWith("#")) return null;
     try {
       const url = new URL(raw, `https://preview.invalid/${pagePath}`);
       if (url.origin !== "https://preview.invalid") return null;
@@ -388,7 +443,6 @@ function rewritePreviewScript(source) {
     .replace(/\bsessionStorage\b/g, "window.__localSessionStorage")
     .replace(/\b(?:window\s*\.?\s*)?eruda\s*\.\s*init\s*\(\s*\)\s*;?/gi, "void 0;");
 }
-
 function rewriteNavigation(source) {
   return source
     .replace(/\b(?:window\.)?location(?:\.href)?\s*=\s*(["'`])([^"'`]+)\1/g,
@@ -396,7 +450,6 @@ function rewriteNavigation(source) {
     .replace(/\b(?:window\.)?location\.(?:assign|replace)\(\s*(["'`])([^"'`]+)\1\s*\)/g,
       (match, quote, path) => `window.__localNavigate(${JSON.stringify(path)})`);
 }
-
 function rewriteCss(css, baseDirectory, folderRoot) {
   return css.replace(/url\(\s*(['"]?)(.*?)\1\s*\)/gi, (match, quote, value) =>
     `url(${quote}${resolveAssetUrl(value, baseDirectory, folderRoot)}${quote})`);
